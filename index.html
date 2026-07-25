@@ -137,9 +137,45 @@
   .btn-accent{background:var(--accent); color:#082f49;}
   .btn-ghost{background:var(--card); color:var(--text); border:1px solid var(--card2);}
   .footer{color:var(--muted); font-size:.75rem; text-align:center; margin-top:26px;}
+
+  /* TOASTS */
+  #toasts{
+    position:fixed; top:14px; left:0; right:0; z-index:50;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    pointer-events:none; padding:0 12px;
+  }
+  .toast{
+    background:var(--card); border:2px solid var(--card2); color:var(--text);
+    border-radius:14px; padding:12px 20px; font-weight:800; font-size:1.05rem;
+    box-shadow:0 8px 26px rgba(0,0,0,.45);
+    animation:toastIn .3s cubic-bezier(.18,.89,.32,1.28), toastOut .3s ease .95s forwards;
+    display:flex; align-items:center; gap:8px; max-width:100%;
+  }
+  .toast.good{border-color:var(--good); color:#86efac;}
+  .toast.bad{border-color:var(--bad); color:#fca5a5;}
+  .toast.warn{border-color:var(--warn); color:#fcd34d;}
+  .toast.big{font-size:1.4rem; padding:16px 26px;}
+  @keyframes toastIn{from{transform:translateY(-30px) scale(.85); opacity:0;} to{transform:none; opacity:1;}}
+  @keyframes toastOut{to{transform:translateY(-12px); opacity:0;}}
+
+  /* CONFETTI */
+  #confetti{position:fixed; inset:0; z-index:40; pointer-events:none; overflow:hidden;}
+  .conf{position:absolute; top:-14px; width:10px; height:14px; border-radius:2px;
+    animation:fall linear forwards;}
+  @keyframes fall{
+    to{ transform:translateY(105vh) rotate(720deg); opacity:1; }
+  }
+
+  /* pulse feedback on card */
+  .card-concept.flash-good{animation:flashG .5s;}
+  .card-concept.flash-bad{animation:flashB .5s;}
+  @keyframes flashG{0%,100%{box-shadow:none;} 40%{box-shadow:0 0 0 3px var(--good) inset;}}
+  @keyframes flashB{0%,100%{box-shadow:none;} 40%{box-shadow:0 0 0 3px var(--bad) inset;}}
 </style>
 </head>
 <body>
+<div id="toasts"></div>
+<div id="confetti"></div>
 <div class="wrap">
 
   <!-- ===== MENU ===== -->
@@ -277,6 +313,69 @@ let timerId = null;
 let pendingTicket = null;
 let chosenRole = null;
 
+/* ================= FX: SOUND / VIBRATE / TOAST ================= */
+let audioCtx = null;
+function initAudio(){
+  if(audioCtx) return;
+  try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+}
+function tone(freq, start, dur, type='sine', gain=0.18){
+  if(!audioCtx) return;
+  const t0 = audioCtx.currentTime + start;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0+0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.02);
+}
+function sfx(kind){
+  if(!audioCtx) return;
+  if(kind==='good'){ tone(660,0,.12,'triangle'); tone(880,.10,.16,'triangle'); }
+  else if(kind==='bonus'){ tone(660,0,.1,'triangle'); tone(880,.09,.1,'triangle'); tone(1175,.18,.22,'triangle'); }
+  else if(kind==='bad'){ tone(200,0,.22,'sawtooth',.14); tone(150,.08,.22,'sawtooth',.14); }
+  else if(kind==='tick'){ tone(880,0,.05,'square',.08); }
+  else if(kind==='timeup'){ tone(300,0,.18,'square',.14); tone(220,.14,.28,'square',.14); }
+  else if(kind==='finish'){
+    [523,659,784,1047].forEach((f,i)=>tone(f,i*0.12,.28,'triangle',.2));
+  }
+}
+function vibe(pattern){
+  if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+}
+function toast(msg, kind='', big=false){
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind + (big?' big':'');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(()=>el.remove(), 1300);
+}
+function confetti(){
+  const box = document.getElementById('confetti');
+  const colors = ['#38bdf8','#22c55e','#f59e0b','#ef4444','#a78bfa','#f472b6'];
+  for(let i=0;i<80;i++){
+    const c = document.createElement('div');
+    c.className='conf';
+    c.style.left = Math.random()*100+'vw';
+    c.style.background = colors[i%colors.length];
+    c.style.animationDuration = (1.8+Math.random()*1.6)+'s';
+    c.style.animationDelay = (Math.random()*0.4)+'s';
+    c.style.transform = 'rotate('+(Math.random()*360)+'deg)';
+    box.appendChild(c);
+    setTimeout(()=>c.remove(), 3600);
+  }
+}
+function flashCard(kind){
+  const card = document.querySelector('.card-concept');
+  const cls = kind==='good' ? 'flash-good' : 'flash-bad';
+  card.classList.remove('flash-good','flash-bad');
+  void card.offsetWidth;
+  card.classList.add(cls);
+}
+
 /* ================= SCREENS ================= */
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -314,12 +413,16 @@ function showRoleSelect(num){
 }
 function pickRole(r){
   chosenRole = r;
+  vibe(15);
   document.getElementById('roleExplain').classList.toggle('sel', r==='explain');
   document.getElementById('roleGuess').classList.toggle('sel', r==='guess');
   document.getElementById('startBtn').disabled = false;
 }
 function beginGame(){
   if(!chosenRole) return;
+  initAudio();
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  vibe(30);
   startTicket(pendingTicket, chosenRole);
 }
 
@@ -358,6 +461,7 @@ function startTimer(onEnd){
     num.textContent = left + ' s';
     if(left<=10) bar.style.background = 'var(--bad)';
     else if(left<=25) bar.style.background = 'var(--warn)';
+    if(left<=5 && left>0){ sfx('tick'); vibe(20); }
     if(left<=0){ clearInterval(timerId); onEnd(); }
   },1000);
 }
@@ -414,8 +518,16 @@ function nextMain(){
 function mainAnswer(guessed, timeout=false){
   clearInterval(timerId);
   const cur = S.queue[S.idx];
-  if(guessed){ cur.status='guessed'; S.score += 1; updateScore(); }
-  else{ cur.status = timeout ? 'timeout' : 'skipped'; }
+  if(guessed){
+    cur.status='guessed'; S.score += 1; updateScore();
+    sfx('good'); vibe([0,40,40,40]); flashCard('good'); toast('Správně! +1', 'good');
+  } else if(timeout){
+    cur.status='timeout';
+    sfx('timeup'); vibe([0,120,60,120]); flashCard('bad'); toast('⏱️ Čas vypršel!', 'warn');
+  } else {
+    cur.status='skipped';
+    sfx('bad'); vibe(80); flashCard('bad');
+  }
   const advance = ()=>{ S.idx++; nextMain(); };
   if(guessed && S.role==='guess' && !timeout){
     revealThenContinue(cur.word, advance);
@@ -454,8 +566,13 @@ function nextBonus(){
 function bonusAnswer(guessed, timeout=false){
   clearInterval(timerId);
   const cur = S.bonusQueue[S.bonusIdx];
-  if(guessed){ cur.status='bonus_win'; S.score += 2; updateScore(); }
-  else{ cur.status='bonus_fail'; S.score -= 1; updateScore(); }
+  if(guessed){
+    cur.status='bonus_win'; S.score += 2; updateScore();
+    sfx('bonus'); vibe([0,40,30,40,30,60]); flashCard('good'); toast('🎁 Bonus! +2', 'good');
+  } else {
+    cur.status='bonus_fail'; S.score -= 1; updateScore();
+    sfx('bad'); vibe([0,120,60,120]); flashCard('bad'); toast('−1 bod', 'bad');
+  }
   const advance = ()=>{ S.bonusIdx++; nextBonus(); };
   if(guessed && S.role==='guess' && !timeout){
     revealThenContinue(cur.word, advance);
@@ -490,6 +607,12 @@ function finish(){
 
   document.getElementById('replayBtn').onclick = ()=>showRoleSelect(S.num);
   show('result');
+
+  sfx('finish'); vibe([0,60,40,60,40,120]);
+  const maxScore = S.queue.length;
+  if(S.score >= maxScore){ confetti(); toast('🏆 Perfektní!', 'good', true); }
+  else if(S.score > 0){ confetti(); toast('🎉 Hotovo!', 'good', true); }
+  else{ toast('Zkus to znovu 💪', 'warn', true); }
 }
 
 function backToMenu(){
