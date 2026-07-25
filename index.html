@@ -46,18 +46,34 @@
   .ticket-title{flex:1; font-weight:600; line-height:1.25;}
   .go{color:var(--accent); font-size:1.4rem; flex-shrink:0;}
 
+  /* ROLE SELECT */
+  .roles{display:flex; gap:12px; margin:6px 0 20px;}
+  .role-card{
+    flex:1; background:var(--card); border:3px solid var(--card2);
+    border-radius:18px; padding:22px 12px; color:var(--text);
+    cursor:pointer; text-align:center; transition:.15s;
+  }
+  .role-card:active{transform:scale(.98);}
+  .role-card.sel{border-color:var(--accent); background:#0b2b40;}
+  .role-emoji{font-size:2.1rem; line-height:1;}
+  .role-name{font-weight:800; margin:10px 0 4px; font-size:1.15rem;}
+  .role-desc{color:var(--muted); font-size:.8rem; line-height:1.35;}
+  #startBtn:disabled{opacity:.4; cursor:not-allowed;}
+  .sync-note{color:var(--warn); font-size:.85rem; text-align:center; margin-top:14px;}
+
   /* GAME */
   .screen{display:none;}
   .screen.active{display:block;}
   .topbar{
     display:flex; justify-content:space-between; align-items:center;
-    margin-bottom:16px; gap:10px;
+    margin-bottom:16px; gap:8px;
   }
   .pill{
     background:var(--card); border:1px solid var(--card2); border-radius:999px;
-    padding:8px 14px; font-size:.9rem; color:var(--muted);
+    padding:8px 12px; font-size:.85rem; color:var(--muted);
   }
   .pill b{color:var(--text);}
+  .pill.role{border-color:var(--accent); color:var(--accent);}
   .timer-wrap{margin:6px 0 18px;}
   .timer-bar-bg{
     height:10px; background:var(--card2); border-radius:999px; overflow:hidden;
@@ -70,18 +86,19 @@
 
   .card-concept{
     background:var(--card); border:1px solid var(--card2); border-radius:20px;
-    padding:38px 22px; text-align:center; min-height:180px;
+    padding:38px 22px; text-align:center; min-height:190px;
     display:flex; flex-direction:column; justify-content:center; align-items:center;
     margin-bottom:22px;
   }
   .concept-idx{color:var(--muted); font-size:.85rem; margin-bottom:14px;}
-  .concept-word{font-size:1.9rem; font-weight:800; line-height:1.2;}
+  .concept-word{font-size:1.9rem; font-weight:800; line-height:1.2; transition:color .2s;}
+  .concept-word.hidden-word{color:var(--accent); font-size:2.2rem;}
   .bonus-tag{
     display:inline-block; background:var(--warn); color:#442a02; font-weight:700;
     border-radius:999px; padding:4px 12px; font-size:.78rem; margin-bottom:14px;
   }
 
-  .btn-row{display:flex; gap:12px;}
+  .btn-row{display:flex; gap:12px; min-height:64px;}
   .btn{
     flex:1; border:none; border-radius:16px; padding:18px 10px; font-size:1.05rem;
     font-weight:700; cursor:pointer; color:#fff; transition:.12s;
@@ -130,22 +147,47 @@
     <h1>🎯 Alias – Ekonomie</h1>
     <div class="sub">Přípravа na SZZ · okruhy 17–24</div>
     <div class="rules">
-      <b>Jak hrát:</b> Vylosuj okruh. Jedno slovo objasňuješ ostatním
-      (bez použití slova samotného). Na každé slovo máš <b>1 minutu</b> –
-      pak se přeskočí. Za uhodnuté slovo <b>+1 bod</b>.<br><br>
-      Na konci je <b>bonusové kolo</b> z neuhodnutých slov:
-      uhodnuté <b>+2 body</b>, neuhodnuté <b>−1 bod</b>.<br><br>
-      Pořadí slov je stejné pro všechny, kdo otevřou tento odkaz. 👥
+      <b>Jak hrát ve dvou:</b> Otevřete oba tento odkaz. Vyberte okruh,
+      pak si každý zvolí roli – <b>Vysvětluji</b> nebo <b>Hádám</b> – a
+      <b>Start zmáčkněte zároveň</b>. Pořadí slov je u obou stejné. 👥<br><br>
+      Na každé slovo máte <b>1 minutu</b>. Uhodnuté = <b>+1 bod</b>.
+      Na konci je <b>bonusové kolo</b> z neuhodnutých:
+      uhodnuté <b>+2</b>, neuhodnuté <b>−1</b>.
     </div>
     <div id="tickets" class="tickets"></div>
     <div class="footer">Vytvořeno pro Soňu 💙</div>
+  </div>
+
+  <!-- ===== ROLE SELECT ===== -->
+  <div id="roleSelect" class="screen">
+    <div class="topbar">
+      <button class="pill" onclick="backToMenu()">⬅ Zpět</button>
+      <span class="pill" id="rsTicket"></span>
+      <span class="pill" style="visibility:hidden">.</span>
+    </div>
+    <h1 id="rsTitle"></h1>
+    <div class="sub">Kdo jsi v tomto kole?</div>
+    <div class="roles">
+      <button class="role-card" id="roleExplain" onclick="pickRole('explain')">
+        <div class="role-emoji">🗣️</div>
+        <div class="role-name">Vysvětluji</div>
+        <div class="role-desc">Vidím pojem<br>a popisuji ho</div>
+      </button>
+      <button class="role-card" id="roleGuess" onclick="pickRole('guess')">
+        <div class="role-emoji">🙋</div>
+        <div class="role-name">Hádám</div>
+        <div class="role-desc">Pojem nevidím,<br>jen ho hádám</div>
+      </button>
+    </div>
+    <button class="btn-wide btn-accent" id="startBtn" onclick="beginGame()" disabled>▶ Start</button>
+    <div class="sync-note">⏱️ Start zmáčkněte oba ve stejnou chvíli!</div>
   </div>
 
   <!-- ===== GAME ===== -->
   <div id="game" class="screen">
     <div class="topbar">
       <button class="pill" onclick="backToMenu()">⬅ Zpět</button>
-      <span class="pill" id="phaseLabel"></span>
+      <span class="pill role" id="roleLabel"></span>
       <span class="pill">Body: <b id="scoreNow">0</b></span>
     </div>
     <div class="timer-wrap">
@@ -232,6 +274,15 @@ function seededShuffle(arr, seed){
 /* ================= STATE ================= */
 let S = null;
 let timerId = null;
+let pendingTicket = null;
+let chosenRole = null;
+
+/* ================= SCREENS ================= */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
 
 /* ================= MENU ================= */
 function buildMenu(){
@@ -245,30 +296,45 @@ function buildMenu(){
       `<span class="ticket-num">${num}</span>`+
       `<span class="ticket-title">${t.title}</span>`+
       `<span class="go">▶</span>`;
-    b.onclick = ()=>startTicket(num);
+    b.onclick = ()=>showRoleSelect(num);
     box.appendChild(b);
   });
 }
 
-function show(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-  window.scrollTo(0,0);
+/* ================= ROLE SELECT ================= */
+function showRoleSelect(num){
+  pendingTicket = num;
+  chosenRole = null;
+  document.getElementById('rsTicket').textContent = 'Okruh ' + num;
+  document.getElementById('rsTitle').textContent = TICKETS[num].title;
+  document.getElementById('roleExplain').classList.remove('sel');
+  document.getElementById('roleGuess').classList.remove('sel');
+  document.getElementById('startBtn').disabled = true;
+  show('roleSelect');
+}
+function pickRole(r){
+  chosenRole = r;
+  document.getElementById('roleExplain').classList.toggle('sel', r==='explain');
+  document.getElementById('roleGuess').classList.toggle('sel', r==='guess');
+  document.getElementById('startBtn').disabled = false;
+}
+function beginGame(){
+  if(!chosenRole) return;
+  startTicket(pendingTicket, chosenRole);
 }
 
 /* ================= GAME FLOW ================= */
-function startTicket(num){
+function startTicket(num, role){
   const t = TICKETS[num];
   const order = seededShuffle(t.items, Number(num));
   S = {
-    num, title:t.title,
-    queue: order.map(w=>({word:w, status:'pending'})), // main round
-    idx: 0,
-    phase: 'main',          // 'main' | 'bonus'
-    score: 0,
-    bonusQueue: [],
-    bonusIdx: 0,
+    num, title:t.title, role,
+    queue: order.map(w=>({word:w, status:'pending'})),
+    idx: 0, phase:'main', score:0,
+    bonusQueue:[], bonusIdx:0,
   };
+  document.getElementById('roleLabel').textContent =
+    role==='explain' ? '🗣️ Vysvětluji' : '🙋 Hádám';
   show('game');
   nextMain();
 }
@@ -284,7 +350,6 @@ function startTimer(onEnd){
   bar.style.width = '100%';
   bar.style.background = 'var(--good)';
   num.textContent = left + ' s';
-  // force reflow then animate
   void bar.offsetWidth;
   bar.style.transition = 'width 1s linear, background .3s';
   bar.style.width = '0%';
@@ -297,20 +362,48 @@ function startTimer(onEnd){
   },1000);
 }
 
+/* paint the concept card according to role */
+function paintCard(word, position, isBonus){
+  document.getElementById('bonusTag').style.display = isBonus ? 'inline-block' : 'none';
+  const idxEl = document.getElementById('conceptIdx');
+  const wordEl = document.getElementById('conceptWord');
+  wordEl.style.color = '';
+  if(S.role === 'explain'){
+    idxEl.textContent = isBonus ? 'Vysvětli (poslední šance):' : 'Vysvětli pojem:';
+    wordEl.textContent = word;
+    wordEl.classList.remove('hidden-word');
+  } else {
+    idxEl.textContent = isBonus ? 'Hádej (poslední šance):' : 'Hádej pojem:';
+    wordEl.textContent = '🔒 Slovo ' + position;
+    wordEl.classList.add('hidden-word');
+  }
+}
+
+/* for the guesser: reveal the word on a correct answer, then continue */
+function revealThenContinue(word, next){
+  clearInterval(timerId);
+  const idxEl = document.getElementById('conceptIdx');
+  const wordEl = document.getElementById('conceptWord');
+  idxEl.textContent = 'Správně! 🎉';
+  wordEl.classList.remove('hidden-word');
+  wordEl.textContent = word;
+  wordEl.style.color = 'var(--good)';
+  document.getElementById('btnRow').innerHTML = '';
+  setTimeout(next, 1400);
+}
+
 /* ---- MAIN ROUND ---- */
 function nextMain(){
   if(S.idx >= S.queue.length){ startBonus(); return; }
   const cur = S.queue[S.idx];
-  document.getElementById('bonusTag').style.display = 'none';
-  document.getElementById('phaseLabel').textContent =
-    `Okruh ${S.num} · ${S.idx+1}/${S.queue.length}`;
-  document.getElementById('conceptIdx').textContent = 'Vysvětli pojem:';
-  document.getElementById('conceptWord').textContent = cur.word;
+  document.getElementById('roleLabel').textContent =
+    (S.role==='explain'?'🗣️':'🙋') + ' ' + (S.idx+1) + '/' + S.queue.length;
+  paintCard(cur.word, S.idx+1, false);
   updateScore();
 
   const row = document.getElementById('btnRow');
   row.innerHTML =
-    `<button class="btn btn-skip" id="skipBtn">⏭ Přeskočit</button>`+
+    `<button class="btn btn-skip" id="skipBtn">❌ Nevím</button>`+
     `<button class="btn btn-good" id="goodBtn">✅ Uhodnuto (+1)</button>`;
   document.getElementById('goodBtn').onclick = ()=>mainAnswer(true);
   document.getElementById('skipBtn').onclick = ()=>mainAnswer(false);
@@ -321,10 +414,14 @@ function nextMain(){
 function mainAnswer(guessed, timeout=false){
   clearInterval(timerId);
   const cur = S.queue[S.idx];
-  if(guessed){ cur.status='guessed'; S.score += 1; }
+  if(guessed){ cur.status='guessed'; S.score += 1; updateScore(); }
   else{ cur.status = timeout ? 'timeout' : 'skipped'; }
-  S.idx++;
-  nextMain();
+  const advance = ()=>{ S.idx++; nextMain(); };
+  if(guessed && S.role==='guess' && !timeout){
+    revealThenContinue(cur.word, advance);
+  } else {
+    advance();
+  }
 }
 
 /* ---- BONUS ROUND ---- */
@@ -339,11 +436,9 @@ function startBonus(){
 function nextBonus(){
   if(S.bonusIdx >= S.bonusQueue.length){ finish(); return; }
   const cur = S.bonusQueue[S.bonusIdx];
-  document.getElementById('bonusTag').style.display = 'inline-block';
-  document.getElementById('phaseLabel').textContent =
-    `Bonus · ${S.bonusIdx+1}/${S.bonusQueue.length}`;
-  document.getElementById('conceptIdx').textContent = 'Poslední šance:';
-  document.getElementById('conceptWord').textContent = cur.word;
+  document.getElementById('roleLabel').textContent =
+    '🎁 ' + (S.bonusIdx+1) + '/' + S.bonusQueue.length;
+  paintCard(cur.word, S.bonusIdx+1, true);
   updateScore();
 
   const row = document.getElementById('btnRow');
@@ -359,31 +454,33 @@ function nextBonus(){
 function bonusAnswer(guessed, timeout=false){
   clearInterval(timerId);
   const cur = S.bonusQueue[S.bonusIdx];
-  if(guessed){ cur.status='bonus_win'; S.score += 2; }
-  else{ cur.status='bonus_fail'; S.score -= 1; }
-  S.bonusIdx++;
-  nextBonus();
+  if(guessed){ cur.status='bonus_win'; S.score += 2; updateScore(); }
+  else{ cur.status='bonus_fail'; S.score -= 1; updateScore(); }
+  const advance = ()=>{ S.bonusIdx++; nextBonus(); };
+  if(guessed && S.role==='guess' && !timeout){
+    revealThenContinue(cur.word, advance);
+  } else {
+    advance();
+  }
 }
 
 /* ================= RESULT ================= */
 function finish(){
   clearInterval(timerId);
-  const maxScore = S.queue.length; // if all guessed in main round
   document.getElementById('resultTitle').textContent = `Okruh ${S.num} 🏁`;
   document.getElementById('resultScore').textContent = S.score;
-  document.getElementById('resultLabel').textContent =
-    `bodů · ${S.title}`;
+  document.getElementById('resultLabel').textContent = `bodů · ${S.title}`;
 
   const bd = document.getElementById('breakdown');
   bd.innerHTML = '';
   S.queue.forEach(c=>{
     let tag='', cls='';
     switch(c.status){
-      case 'guessed':    tag='+1';  cls='g'; break;
+      case 'guessed':    tag='+1';    cls='g'; break;
       case 'bonus_win':  tag='+2 🎁'; cls='g'; break;
       case 'bonus_fail': tag='−1 🎁'; cls='b'; break;
-      case 'timeout':    tag='čas'; cls='p'; break;
-      default:           tag='—';   cls='p';
+      case 'timeout':    tag='čas';   cls='p'; break;
+      default:           tag='—';     cls='p';
     }
     const row = document.createElement('div');
     row.className='brow';
@@ -391,7 +488,7 @@ function finish(){
     bd.appendChild(row);
   });
 
-  document.getElementById('replayBtn').onclick = ()=>startTicket(S.num);
+  document.getElementById('replayBtn').onclick = ()=>showRoleSelect(S.num);
   show('result');
 }
 
